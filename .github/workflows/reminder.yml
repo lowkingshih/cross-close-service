@@ -1,0 +1,32 @@
+name: Service Reminder
+
+on:
+  schedule:
+    # 每天 UTC 00:00 = 台灣時間 08:00
+    - cron: "0 0 * * *"
+  workflow_dispatch: # 允許手動觸發
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Reminder API
+        env:
+          API_URL: ${{ secrets.VERCEL_API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          response=$(curl -s -w "\n%{http_code}" -X POST "$API_URL/api/cron/reminder" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json")
+
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | sed '$d')
+
+          echo "Response: $body"
+          echo "HTTP Code: $http_code"
+
+          if [ "$http_code" != "200" ]; then
+            echo "API call failed with status $http_code"
+            exit 1
+          fi

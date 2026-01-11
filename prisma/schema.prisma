@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model UserBinding {
+  id         String   @id @default(cuid())
+  lineUserId String   @unique @map("line_user_id")
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  reminderLogs ReminderLog[]
+
+  @@map("user_bindings")
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model ReminderLog {
+  id           String      @id @default(cuid())
+  userId       String      @map("user_id")
+  user         UserBinding @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceDate  DateTime    @map("service_date")
+  serviceType  String      @map("service_type")
+  daysBefore   Int         @map("days_before")
+  status       String
+  errorMessage String?     @map("error_message")
+  sentAt       DateTime    @default(now()) @map("sent_at")
+
+  @@map("reminder_logs")
+}
+
+model Admin {
+  id         String   @id @default(cuid())
+  lineUserId String   @unique @map("line_user_id")
+  name       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("admins")
+}
